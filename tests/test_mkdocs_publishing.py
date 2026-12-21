@@ -189,8 +189,13 @@ class TestMkDocsPublishing(unittest.TestCase):
         self.assertEqual((man[0]["aliases"], man[-1]["aliases"]), (["latest"], ["dev"]))
         self.assertEqual(b.build_versions_manifest([], True)[0]["aliases"], ["latest", "dev"])
         ht = b.render_htaccess("v1.0.0", "main")
-        for tok in ("Options -Indexes", "ErrorDocument 404 /v1.0.0/404.html", "R=301", "R=302", "^latest(?:/(.*))?$", "^dev(?:/(.*))?$", "X-Content-Type-Options"):
+        for tok in ("Options -Indexes", "ErrorDocument 404 /v1.0.0/404.html", "R=301", "R=302", "^latest(?:/(.*))?$", "^dev(?:/(.*))?$", "X-Content-Type-Options", "SetEnvIf Request_URI", 'X-Robots-Tag "noindex, follow" env=NOINDEX_DOC', "no-cache, no-store, must-revalidate"):
             self.assertIn(tok, ht)
+        self.assertNotIn("<If ", ht)
+        self.assertIn("Sitemap: https://dbscripts.lightpath.fr/sitemap.xml", b.render_robots_txt("https://dbscripts.lightpath.fr"))
+        self.assertIn("<sitemapindex", b.render_root_sitemap_xml(["https://dbscripts.lightpath.fr/v1.0.0/sitemap.xml"]))
+        self.assertIn("https://dbscripts.lightpath.fr/v1.0.0/", b.render_llms_txt("https://dbscripts.lightpath.fr", "v1.0.0"))
+        self.assertIn("26999CE6D22B64092F4F3CB9159AC386", b.BINGSITEAUTH_XML)
         self.assertIn('http-equiv="refresh"', b.render_redirect_html("./v1.0.0/"))
         with tempfile.TemporaryDirectory() as td:
             tp = Path(td)
@@ -219,7 +224,7 @@ class TestMkDocsPublishing(unittest.TestCase):
             out = Path(td) / "site_dist"
             proc = subprocess.run([sys.executable, str(BUILDER_PATH), "--output", str(out), "--base-url", "https://dbscripts.lightpath.fr", "--main-ref", "WORKTREE", "--tags", "v1.0.0"], cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
             self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
-            for rel in ("versions.json", "index.html", ".htaccess", "latest/index.html", "dev/index.html", "main/index.html", "main/guides/index.html", "main/guides/MariaDB/images/request_flow.svg", "main/overview/index.html", "main/CHANGELOG/index.html", "v1.0.0/index.html", "v1.0.0/guides/index.html", "v1.0.0/guides/user_guide/index.html"):
+            for rel in ("versions.json", "index.html", ".htaccess", "robots.txt", "sitemap.xml", "llms.txt", "BingSiteAuth.xml", "latest/index.html", "dev/index.html", "main/index.html", "main/guides/index.html", "main/guides/MariaDB/images/request_flow.svg", "main/overview/index.html", "main/CHANGELOG/index.html", "v1.0.0/index.html", "v1.0.0/guides/index.html", "v1.0.0/guides/user_guide/index.html"):
                 self.assertTrue((out / rel).is_file(), f"Missing built file: {rel}")
             v100_html = (out / "v1.0.0" / "index.html").read_text(encoding="utf-8")
             self.assertIn("<title>Database Scripts Automation (dbscripts)</title>", v100_html)

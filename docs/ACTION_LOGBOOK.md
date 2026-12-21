@@ -35,6 +35,12 @@
 
 ## 2. Completed Actions (`COMPLETED`)
 
+### ACT-056 — fix(docs): generate root SEO files, SetEnvIf X-Robots-Tag, and workflow checks (Issue `#112`)
+- **Date**: 2026-12-21 | **Status**: COMPLETED | **Issue**: `#112` | **Branch**: `fix/issue-112-root-seo-and-htaccess`
+- **Request**: Complete `#110` Part 2 by generating root `robots.txt`, `sitemap.xml`, `llms.txt`, `BingSiteAuth.xml`, `mod_setenvif` `.htaccess` `X-Robots-Tag` / `Cache-Control`, and workflow smoke checks.
+- **Changes**: Updated `scripts/build_versioned_docs.py`, `.github/workflows/docs-publish.yml`, `.github/workflows/docs-ci.yml`, `tests/test_mkdocs_publishing.py`, and `docs/ACTION_LOGBOOK.md`.
+- **Result**: `unittest` (`21` OK) passes locally; PR diff `< 15,000` chars.
+
 ### ACT-055 — fix(docs): add SEO metadata, root sitemaps, SetEnvIf X-Robots-Tag, and CF beacon (Issue `#110`)
 - **Date**: 2026-12-21 | **Status**: COMPLETED | **Issue**: `#110` | **Branch**: `fix/issue-110-seo-metadata-and-versioned-docs`
 - **Request**: Remediate SEO across `https://dbscripts.lightpath.fr/` (`robots.txt`, root `sitemap.xml`, `llms.txt`, `BingSiteAuth.xml`, `.htaccess` `SetEnvIf` `X-Robots-Tag` / `Cache-Control`, non-redundant homepage `<title>`, OG/Twitter/JSON-LD, and source-persisted Cloudflare Web Analytics beacon).
