@@ -7,6 +7,7 @@ on:
       - "docs/**"
       - "documentation/**"
       - "mkdocs.yml"
+      - "overrides/**"
       - "README.md"
       - "Changelog"
       - "ansible/README.md"
@@ -86,7 +87,7 @@ jobs:
 
       - name: Verify generated site files and privacy exclusions
         run: |
-          for f in versions.json index.html .htaccess main/index.html latest/index.html; do
+          for f in versions.json index.html .htaccess robots.txt sitemap.xml llms.txt BingSiteAuth.xml main/index.html latest/index.html; do
             [ -f "site_dist/$f" ] || { echo "Missing site_dist/$f" >&2; exit 1; }
           done
           BAD=$(find site_dist \( -iname "*.kdbx" -o -iname "*.keyx" -o -iname "*.pem" -o -iname "*.key" -o -iname "id_rsa*" -o -iname "*.pid" -o -iname ".env*" \) -print)
@@ -147,6 +148,10 @@ jobs:
       - name: Run live HTTPS smoke checks on dbscripts.lightpath.fr
         run: |
           curl -fsSL https://dbscripts.lightpath.fr/versions.json | grep -q '"version"'
+          curl -fsSL https://dbscripts.lightpath.fr/robots.txt | grep -q 'Sitemap:'
+          curl -fsSL https://dbscripts.lightpath.fr/sitemap.xml | grep -q 'sitemapindex'
+          curl -fsSL https://dbscripts.lightpath.fr/llms.txt | grep -q 'dbscripts'
+          curl -fsSL https://dbscripts.lightpath.fr/BingSiteAuth.xml | grep -q '26999CE6D22B64092F4F3CB9159AC386'
           curl -fsSLI https://dbscripts.lightpath.fr/latest/
           curl -fsSLI https://dbscripts.lightpath.fr/main/
           curl -fsSLI https://dbscripts.lightpath.fr/v1.0.0/

@@ -26,6 +26,7 @@ ALWAYS_OVERLAY_FILES = (
     "docs/stylesheets/extra.css",
     "docs/javascripts/katex.js",
 )
+BINGSITEAUTH_XML = '<?xml version="1.0"?>\n<users>\n\t<user>26999CE6D22B64092F4F3CB9159AC386</user>\n</users>\n'
 FALLBACK_OVERLAY_FILES = (
     "docs/index.md",
     "docs/assets/logo.svg",
@@ -84,22 +85,59 @@ def render_redirect_html(target_url: str, title: str = "dbscripts Documentation"
     )
 
 
+def render_robots_txt(base_url: str) -> str:
+    """Render root `robots.txt` disallowing dev/main paths and pointing to `sitemap.xml`."""
+    return (
+        "User-agent: *\nAllow: /\nDisallow: /main/\nDisallow: /dev/\nDisallow: /master/\n\n"
+        f"Sitemap: {base_url.rstrip('/')}/sitemap.xml\n"
+    )
+
+
+def render_root_sitemap_xml(sitemap_urls: list[str]) -> str:
+    """Render root `<sitemapindex>` referencing canonical latest-release sitemaps."""
+    items = "".join(f"  <sitemap>\n    <loc>{html.escape(u, quote=True)}</loc>\n  </sitemap>\n" for u in sitemap_urls)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{items}</sitemapindex>\n'
+
+
+def render_llms_txt(base_url: str, latest_version: str) -> str:
+    """Render curated `/llms.txt` index summarizing dbscripts documentation."""
+    b, v = base_url.rstrip("/"), latest_version.strip("/")
+    return (
+        f"# Database Scripts Automation (dbscripts)\n\n"
+        "> Multi-vendor database automation for MariaDB Galera, MySQL, PostgreSQL, MongoDB, Cassandra, Ansible, and Docker labs.\n\n"
+        f"- Canonical Portal ({v}): {b}/{v}/\n- Sitemap: {b}/sitemap.xml\n"
+        f"- Tutorials: {b}/{v}/01-tutorials/\n- How-To Guides: {b}/{v}/02-how-to-guides/\n"
+        f"- Reference: {b}/{v}/03-reference/\n- Explanation: {b}/{v}/04-explanation/\n"
+        "- Source: https://github.com/jmrenouard/dbscripts\n"
+    )
+
+
 def render_htaccess(latest_version: str, main_version: str = "main") -> str:
     """Render Apache `.htaccess` for IONOS with HTTPS enforcement, headers, and redirects."""
     lat, main = latest_version.strip("/"), main_version.strip("/")
     if not _SAFE_REF_RE.fullmatch(lat) or not _SAFE_REF_RE.fullmatch(main):
         raise ValueError(f"Unsafe version slug for .htaccess: {latest_version!r}, {main_version!r}")
+    esc_lat = re.escape(lat)
+    noindex_br = "dev|master" if lat == main else f"{re.escape(main)}|dev|master"
     return (
         "# dbscripts Versioned Documentation Apache Configuration (IONOS)\n"
         f"Options -Indexes -MultiViews\nDirectoryIndex index.html\nErrorDocument 404 /{lat}/404.html\n\n"
         "<IfModule mod_deflate.c>\n"
         "  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json image/svg+xml\n"
         "</IfModule>\n\n"
+        "<IfModule mod_setenvif.c>\n"
+        '  SetEnvIf Request_URI "^/$" ROOT_REDIRECT=1\n'
+        f'  SetEnvIf Request_URI "^/(?:{noindex_br})(?:/|$)" NOINDEX_DOC=1\n'
+        '  SetEnvIf Request_URI "^/v?[0-9]+\\.[0-9]+\\.[0-9]+(?:/|$)" NOINDEX_DOC=1\n'
+        f'  SetEnvIf Request_URI "^/{esc_lat}(?:/|$)" !NOINDEX_DOC\n'
+        "</IfModule>\n\n"
         '<IfModule mod_headers.c>\n  Header always set X-Content-Type-Options "nosniff"\n'
         '  Header always set Referrer-Policy "strict-origin-when-cross-origin"\n'
         '  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"\n'
         '  Header always set X-Frame-Options "SAMEORIGIN"\n'
         '  <FilesMatch "versions\\.json$">\n    Header set Cache-Control "public, max-age=300, must-revalidate"\n  </FilesMatch>\n'
+        '  Header always set Cache-Control "no-cache, no-store, must-revalidate" env=ROOT_REDIRECT\n'
+        '  Header always set X-Robots-Tag "noindex, follow" env=NOINDEX_DOC\n'
         "</IfModule>\n\n"
         "<IfModule mod_rewrite.c>\n  RewriteEngine On\n  RewriteBase /\n"
         "  RewriteCond %{HTTPS} !=on\n  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]\n"
@@ -211,7 +249,12 @@ def build_versioned_site(
         build_single_version(r_repo, t, t, r_out, base_url, strict)
 
     latest = rel_tags[0] if rel_tags else "main"
+    clean_b = base_url.rstrip("/")
     (r_out / ".htaccess").write_text(render_htaccess(latest, "main"), encoding="utf-8")
+    (r_out / "robots.txt").write_text(render_robots_txt(clean_b), encoding="utf-8")
+    (r_out / "sitemap.xml").write_text(render_root_sitemap_xml([f"{clean_b}/{latest}/sitemap.xml"]), encoding="utf-8")
+    (r_out / "llms.txt").write_text(render_llms_txt(clean_b, latest), encoding="utf-8")
+    (r_out / "BingSiteAuth.xml").write_text(BINGSITEAUTH_XML, encoding="utf-8")
     (r_out / "index.html").write_text(
         render_redirect_html(f"./{latest}/", "dbscripts Documentation"), encoding="utf-8"
     )
