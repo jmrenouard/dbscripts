@@ -35,6 +35,12 @@
 
 ## 2. Completed Actions (`COMPLETED`)
 
+### ACT-057 — chore(docs): remove default Cloudflare Web Analytics beacon token (Issue `#114`)
+- **Date**: 2026-12-21 | **Status**: COMPLETED | **Issue**: `#114` | **Branch**: `chore/issue-114-remove-cf-beacon-default`
+- **Request**: Remove `dbscripts.lightpath.fr` from Cloudflare Web Analytics default beacon injection (`DEFAULT_CF_BEACON_TOKEN = ""`) to free a slot in the 10-site Cloudflare Free quota while keeping optional `CF_BEACON_TOKEN` override.
+- **Changes**: Set `DEFAULT_CF_BEACON_TOKEN = ""` in `scripts/mkdocs_hooks.py`, updated `tests/test_mkdocs_publishing.py` to assert empty default, whitespace/unset disabling, `CF_BEACON_TOKEN` override, and absence of `cloudflareinsights.com` in built `v1.0.0`/`main` HTML, and updated `docs/RCA_REGISTER.md` (`RCA-043`) and `docs/ACTION_LOGBOOK.md`.
+- **Result**: `unittest` docs/governance suites (`21/21`) and full `unittest discover` (`72/72`, `0` skipped) pass locally; PR diff `< 15,000` chars.
+
 ### ACT-056 — fix(docs): generate root SEO files, SetEnvIf X-Robots-Tag, and workflow checks (Issue `#112`)
 - **Date**: 2026-12-21 | **Status**: COMPLETED | **Issue**: `#112` | **Branch**: `fix/issue-112-root-seo-and-htaccess`
 - **Request**: Complete `#110` Part 2 by generating root `robots.txt`, `sitemap.xml`, `llms.txt`, `BingSiteAuth.xml`, `mod_setenvif` `.htaccess` `X-Robots-Tag` / `Cache-Control`, and workflow smoke checks.

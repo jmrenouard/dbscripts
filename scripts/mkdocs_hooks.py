@@ -12,7 +12,7 @@ if TYPE_CHECKING:
     from mkdocs.structure.files import Files
 
 DEFAULT_REPO_URL = "https://github.com/jmrenouard/dbscripts"
-DEFAULT_CF_BEACON_TOKEN = "6693eaa50c374a5f80ce89bcf733eadf"
+DEFAULT_CF_BEACON_TOKEN = ""
 VIRTUAL_DOCS: dict[str, tuple[str, str]] = {
     "overview.md": ("README.md", ""), "CHANGELOG.md": ("Changelog", ""),
     "ansible-playbooks.md": ("ansible/README.md", "ansible"),
