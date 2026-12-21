@@ -35,6 +35,12 @@
 
 ## 2. Completed Actions (`COMPLETED`)
 
+### ACT-055 — fix(docs): add SEO metadata, root sitemaps, SetEnvIf X-Robots-Tag, and CF beacon (Issue `#110`)
+- **Date**: 2026-12-21 | **Status**: COMPLETED | **Issue**: `#110` | **Branch**: `fix/issue-110-seo-metadata-and-versioned-docs`
+- **Request**: Remediate SEO across `https://dbscripts.lightpath.fr/` (`robots.txt`, root `sitemap.xml`, `llms.txt`, `BingSiteAuth.xml`, `.htaccess` `SetEnvIf` `X-Robots-Tag` / `Cache-Control`, non-redundant homepage `<title>`, OG/Twitter/JSON-LD, and source-persisted Cloudflare Web Analytics beacon).
+- **Changes**: Added `overrides/main.html` (`custom_dir: overrides` in `mkdocs.yml`), updated `scripts/mkdocs_hooks.py` (`DEFAULT_CF_BEACON_TOKEN` + `CF_BEACON_TOKEN` override), `scripts/build_versioned_docs.py`, `.github/workflows/docs-*.yml`, `tests/test_mkdocs_publishing.py`, `docs/RCA_REGISTER.md` (`RCA-042`), and `docs/ACTION_LOGBOOK.md`.
+- **Result**: `unittest` (`test_mkdocs_publishing.py`, `test_docs_publish_workflow.py`, `test_diataxis_documentation.py`, `test_diataxis_ste.py`, `test_project_governance_rules.py`) passes locally; PR diff `< 15,000` chars.
+
 ### ACT-054 — test(docs): add tutorial/how-to validation suite and sync portal test counts (Issue `#108`, PR `#109`)
 - **Date**: 2026-11-24 | **Status**: COMPLETED | **Issue**: `#108` | **Branch**: `test/issue-108-tutorial-howto-suite`
 - **Request**: Add `tests/test_tutorials_and_howtos.py` (diagram hygiene, Make targets, cited files, `mysql_docker.py --help`, `bash -n`, YAML parse), wire diagram checks into `tests/test_diataxis_documentation.py`, log `APP-035`, and sync the `72`-test count across portal docs (`PR #109`).

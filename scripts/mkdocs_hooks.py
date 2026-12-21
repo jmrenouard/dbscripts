@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from mkdocs.structure.files import Files
 
 DEFAULT_REPO_URL = "https://github.com/jmrenouard/dbscripts"
+DEFAULT_CF_BEACON_TOKEN = "6693eaa50c374a5f80ce89bcf733eadf"
 VIRTUAL_DOCS: dict[str, tuple[str, str]] = {
     "overview.md": ("README.md", ""), "CHANGELOG.md": ("Changelog", ""),
     "ansible-playbooks.md": ("ansible/README.md", "ansible"),
@@ -202,6 +203,11 @@ def on_config(config: Any) -> Any:
     if url := os.environ.get("DBSCRIPTS_DOCS_SITE_URL", "").strip():
         config.site_url = url.rstrip("/") + "/"
     config.edit_uri = "edit/main/docs/" if _ref() == "main" else ""
+    extra = getattr(config, "extra", None)
+    if not isinstance(extra, dict):
+        config.extra = {}
+        extra = config.extra
+    extra["cf_beacon_token"] = os.environ.get("CF_BEACON_TOKEN", DEFAULT_CF_BEACON_TOKEN).strip()
     if isinstance(mdx := getattr(config, "mdx_configs", None), dict) and isinstance(toc := mdx.setdefault("toc", {}), dict) and not toc.get("slugify"):
         toc["slugify"] = gfm_slugify
     dd = Path(config.docs_dir)

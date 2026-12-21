@@ -142,6 +142,7 @@ class TestMkDocsPublishing(unittest.TestCase):
                 h.on_config(cfg)
             self.assertEqual((cfg["edit_uri"], cfg["site_url"]), ("edit/main/docs/", "https://dbscripts.lightpath.fr/main/"))
             self.assertIs(cfg["mdx_configs"]["toc"]["slugify"], h.gfm_slugify)
+            self.assertEqual(cfg["extra"]["cf_beacon_token"], h.DEFAULT_CF_BEACON_TOKEN)
 
     def test_mkdocs_hooks_links_guides_v100_fallbacks_and_nav(self) -> None:
         h = _load("mkdocs_hooks_test", HOOKS_PATH)
@@ -220,6 +221,12 @@ class TestMkDocsPublishing(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
             for rel in ("versions.json", "index.html", ".htaccess", "latest/index.html", "dev/index.html", "main/index.html", "main/guides/index.html", "main/guides/MariaDB/images/request_flow.svg", "main/overview/index.html", "main/CHANGELOG/index.html", "v1.0.0/index.html", "v1.0.0/guides/index.html", "v1.0.0/guides/user_guide/index.html"):
                 self.assertTrue((out / rel).is_file(), f"Missing built file: {rel}")
+            v100_html = (out / "v1.0.0" / "index.html").read_text(encoding="utf-8")
+            self.assertIn("<title>Database Scripts Automation (dbscripts)</title>", v100_html)
+            self.assertIn('property="og:title"', v100_html)
+            self.assertIn('name="twitter:card"', v100_html)
+            self.assertIn('"@type":"SoftwareApplication"', v100_html)
+            self.assertIn("6693eaa50c374a5f80ce89bcf733eadf", v100_html)
             self.assertEqual([e["version"] for e in json.loads((out / "versions.json").read_text(encoding="utf-8"))], ["v1.0.0", "main"])
             _load("bvd_e2e", BUILDER_PATH).assert_no_private_files(out)
             idx = _PortalHTMLCheck()
