@@ -125,6 +125,9 @@ class TestMkDocsPublishing(unittest.TestCase):
         reqs = (REPO_ROOT / "requirements-docs.txt").read_text(encoding="utf-8")
         self.assertTrue("mkdocs>=" in reqs and "mkdocs-material>=" in reqs)
         self.assertIn("https://dbscripts.lightpath.fr", (REPO_ROOT / "README.md").read_text(encoding="utf-8"))
+        ovr = (REPO_ROOT / "overrides" / "main.html").read_text(encoding="utf-8")
+        self.assertIn("config.extra.cf_beacon_token", ovr)
+        self.assertIn("https://static.cloudflareinsights.com/beacon.min.js", ovr)
 
     def test_mkdocs_hooks_alerts_slugify_and_lazy_import(self) -> None:
         with mock.patch.dict(sys.modules, {"mkdocs": None, "mkdocs.structure": None, "mkdocs.structure.files": None}):
@@ -137,12 +140,21 @@ class TestMkDocsPublishing(unittest.TestCase):
                 self.assertIn(tag, conv)
             self.assertIn("> [!NOTE]\n> Lit", conv.split("```md", 1)[1])
             self.assertIn("](overview.md)", h.rewrite_relative_links("[Root](../README.md)", "index.md"))
+            self.assertEqual(h.DEFAULT_CF_BEACON_TOKEN, "")
             cfg = _AttrDict({"docs_dir": str(REPO_ROOT / "docs"), "mdx_configs": {"toc": {"slugify": None}}, "nav": []})
-            with mock.patch.dict(os.environ, {"DBSCRIPTS_DOCS_REF": "WORKTREE", "DBSCRIPTS_DOCS_SITE_URL": "https://dbscripts.lightpath.fr/main"}):
+            base_env = {k: v for k, v in os.environ.items() if k != "CF_BEACON_TOKEN"}
+            base_env.update({"DBSCRIPTS_DOCS_REF": "WORKTREE", "DBSCRIPTS_DOCS_SITE_URL": "https://dbscripts.lightpath.fr/main"})
+            with mock.patch.dict(os.environ, base_env, clear=True):
                 h.on_config(cfg)
             self.assertEqual((cfg["edit_uri"], cfg["site_url"]), ("edit/main/docs/", "https://dbscripts.lightpath.fr/main/"))
             self.assertIs(cfg["mdx_configs"]["toc"]["slugify"], h.gfm_slugify)
-            self.assertEqual(cfg["extra"]["cf_beacon_token"], h.DEFAULT_CF_BEACON_TOKEN)
+            self.assertEqual(cfg["extra"]["cf_beacon_token"], "")
+            with mock.patch.dict(os.environ, {**base_env, "CF_BEACON_TOKEN": "   "}, clear=True):
+                h.on_config(cfg)
+            self.assertEqual(cfg["extra"]["cf_beacon_token"], "")
+            with mock.patch.dict(os.environ, {**base_env, "CF_BEACON_TOKEN": " custom-cf-token "}, clear=True):
+                h.on_config(cfg)
+            self.assertEqual(cfg["extra"]["cf_beacon_token"], "custom-cf-token")
 
     def test_mkdocs_hooks_links_guides_v100_fallbacks_and_nav(self) -> None:
         h = _load("mkdocs_hooks_test", HOOKS_PATH)
@@ -222,20 +234,25 @@ class TestMkDocsPublishing(unittest.TestCase):
             self.skipTest("Git repository metadata required")
         with tempfile.TemporaryDirectory() as td:
             out = Path(td) / "site_dist"
-            proc = subprocess.run([sys.executable, str(BUILDER_PATH), "--output", str(out), "--base-url", "https://dbscripts.lightpath.fr", "--main-ref", "WORKTREE", "--tags", "v1.0.0"], cwd=str(REPO_ROOT), capture_output=True, text=True, check=False)
+            env = {k: v for k, v in os.environ.items() if k != "CF_BEACON_TOKEN"}
+            proc = subprocess.run([sys.executable, str(BUILDER_PATH), "--output", str(out), "--base-url", "https://dbscripts.lightpath.fr", "--main-ref", "WORKTREE", "--tags", "v1.0.0"], cwd=str(REPO_ROOT), env=env, capture_output=True, text=True, check=False)
             self.assertEqual(proc.returncode, 0, proc.stdout + "\n" + proc.stderr)
             for rel in ("versions.json", "index.html", ".htaccess", "robots.txt", "sitemap.xml", "llms.txt", "BingSiteAuth.xml", "latest/index.html", "dev/index.html", "main/index.html", "main/guides/index.html", "main/guides/MariaDB/images/request_flow.svg", "main/overview/index.html", "main/CHANGELOG/index.html", "v1.0.0/index.html", "v1.0.0/guides/index.html", "v1.0.0/guides/user_guide/index.html"):
                 self.assertTrue((out / rel).is_file(), f"Missing built file: {rel}")
             v100_html = (out / "v1.0.0" / "index.html").read_text(encoding="utf-8")
+            main_html = (out / "main" / "index.html").read_text(encoding="utf-8")
             self.assertIn("<title>Database Scripts Automation (dbscripts)</title>", v100_html)
             self.assertIn('property="og:title"', v100_html)
             self.assertIn('name="twitter:card"', v100_html)
             self.assertIn('"@type":"SoftwareApplication"', v100_html)
-            self.assertIn("6693eaa50c374a5f80ce89bcf733eadf", v100_html)
+            for built_html in (v100_html, main_html):
+                self.assertNotIn("cloudflareinsights.com", built_html)
+                self.assertNotIn("data-cf-beacon", built_html)
+                self.assertNotIn("6693eaa50c374a5f80ce89bcf733eadf", built_html)
             self.assertEqual([e["version"] for e in json.loads((out / "versions.json").read_text(encoding="utf-8"))], ["v1.0.0", "main"])
             _load("bvd_e2e", BUILDER_PATH).assert_no_private_files(out)
             idx = _PortalHTMLCheck()
-            idx.feed((out / "main" / "index.html").read_text(encoding="utf-8"))
+            idx.feed(main_html)
             self.assertGreaterEqual(idx.svgs, 6)
             for hp in sorted((out / "main").rglob("*.html")):
                 chk = _PortalHTMLCheck()

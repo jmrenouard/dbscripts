@@ -11,6 +11,12 @@
 
 ## 1. Errors & Bugs Encountered (`RCA-XXX`)
 
+### RCA-043 — Hardcoded Deleted Cloudflare Web Analytics Token Consuming Free Site Quota (`Issue #114`)
+- **Observed Symptom**: Built pages on `https://dbscripts.lightpath.fr/` (`/v1.0.0/` and `/main/`) emitted `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token":"6693eaa50c374a5f80ce89bcf733eadf"}'></script>` using a deleted Cloudflare Web Analytics token, retaining `dbscripts.lightpath.fr` in the 10-site Cloudflare Free quota.
+- **5 Whys RCA**: `scripts/mkdocs_hooks.py` defaulted `DEFAULT_CF_BEACON_TOKEN` to `"6693eaa50c374a5f80ce89bcf733eadf"` whenever `CF_BEACON_TOKEN` was unset, and `tests/test_mkdocs_publishing.py` asserted that deleted token in the E2E HTML output.
+- **Applied Fix**: Set `DEFAULT_CF_BEACON_TOKEN = ""` in `scripts/mkdocs_hooks.py` while keeping `os.environ.get("CF_BEACON_TOKEN", DEFAULT_CF_BEACON_TOKEN).strip()` for optional runtime injection, and updated `tests/test_mkdocs_publishing.py` to verify `DEFAULT_CF_BEACON_TOKEN == ""`, disabled beacon when `CF_BEACON_TOKEN` is unset or whitespace, functional `CF_BEACON_TOKEN` env override, and absence of `cloudflareinsights.com` in built `v1.0.0` and `main` HTML.
+- **Non-Regression**: `tests/test_mkdocs_publishing.py`, `tests/test_docs_publish_workflow.py`, `tests/test_diataxis_documentation.py`, `tests/test_diataxis_ste.py`, and `tests/test_project_governance_rules.py` pass (`0` failures); PR diff `< 15,000` chars.
+
 ### RCA-042 — Redundant Homepage `<title>`, Missing Root SEO Files, and Unmanaged `noindex` (`Issue #110`)
 - **Observed Symptom**: `https://dbscripts.lightpath.fr/v1.0.0/` emitted `<title>dbscripts Documentation - Database Scripts Automation (dbscripts)</title>` (65 chars), lacked root `/robots.txt`, `/sitemap.xml`, `/llms.txt`, OG/Twitter/JSON-LD, `X-Robots-Tag: noindex, follow` on `/main/` and `/dev/`, and source-level Cloudflare Web Analytics beacon persistence.
 - **5 Whys RCA**: `docs/index.md` title + `site_name` produced a 65-char combined title, and `build_versioned_docs.py` lacked root SEO artifacts, `mod_setenvif` `X-Robots-Tag` rules, and `overrides/main.html`.
