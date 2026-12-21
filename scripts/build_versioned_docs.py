@@ -21,6 +21,7 @@ _EXCLUDED_TARGET_RE = re.compile(
 )
 ALWAYS_OVERLAY_FILES = (
     "mkdocs.yml",
+    "overrides/main.html",
     "scripts/mkdocs_hooks.py",
     "docs/stylesheets/extra.css",
     "docs/javascripts/katex.js",

@@ -11,6 +11,12 @@
 
 ## 1. Errors & Bugs Encountered (`RCA-XXX`)
 
+### RCA-042 — Redundant Homepage `<title>`, Missing Root SEO Files, and Unmanaged `noindex` (`Issue #110`)
+- **Observed Symptom**: `https://dbscripts.lightpath.fr/v1.0.0/` emitted `<title>dbscripts Documentation - Database Scripts Automation (dbscripts)</title>` (65 chars), lacked root `/robots.txt`, `/sitemap.xml`, `/llms.txt`, OG/Twitter/JSON-LD, `X-Robots-Tag: noindex, follow` on `/main/` and `/dev/`, and source-level Cloudflare Web Analytics beacon persistence.
+- **5 Whys RCA**: `docs/index.md` title + `site_name` produced a 65-char combined title, and `build_versioned_docs.py` lacked root SEO artifacts, `mod_setenvif` `X-Robots-Tag` rules, and `overrides/main.html`.
+- **Applied Fix**: Added `overrides/main.html` (homepage `<title>` using `site_name`, OG/Twitter/JSON-LD, CF beacon), `DEFAULT_CF_BEACON_TOKEN` in `scripts/mkdocs_hooks.py`, and root SEO + `SetEnvIf` `.htaccess` rules in `scripts/build_versioned_docs.py`.
+- **Non-Regression**: `tests/test_mkdocs_publishing.py` E2E (`main` + `v1.0.0`) and `tests/test_docs_publish_workflow.py` pass; PR diff `< 15,000` chars.
+
 ### RCA-041 — Legacy Ansible Box-Drawing Trees and Missing Tutorial Diagrams (`Issue #106`)
 - **Observed Symptom**: `ansible/README.md` (mounted at `docs/ansible-playbooks.md`) and `ansible/roles/mysql_cluster/README.md` contained Unicode/plain-text directory trees, and `docs/01-tutorials/01-mariadb-galera-docker-lab.md` and `02-mysql-docker-cli-sandbox.md` lacked Mermaid topology and lifecycle diagrams.
 - **5 Whys RCA**: 1. Earlier Diátaxis passes converted `docs/` ASCII diagrams but omitted mounted `ansible/` READMEs; 2. Neither `docs/01-tutorials/` lesson included rendered visual diagrams.
